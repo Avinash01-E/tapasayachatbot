@@ -639,25 +639,30 @@ What would be most helpful for you right now?`;
 
 // Helper function to get fee information
 function getFeeInfo(course: string, branch: string): string | null {
-  const hyderabadBranches = ['madhapur', 'kukatpally', 'lakdikapul', 'narayanaguda', 'dilsukhnagar', 'secunderabad', 'charminar'];
-  const city = hyderabadBranches.includes(branch.toLowerCase()) ? 'hyderabad' : 'bangalore';
+  const normalizedBranch = branch.toLowerCase();
+  const normalizedCourse = course.toLowerCase();
   
   try {
-    const cityData = FEE_STRUCTURES[city as 'hyderabad' | 'bangalore'];
-    if (!cityData) return null;
+    // Simple approach using any type for dynamic access
+    const feeStructures: any = FEE_STRUCTURES;
     
-    const branchData = cityData[branch as keyof typeof cityData];
+    // Determine city
+    const hyderabadBranches = ['madhapur', 'kukatpally', 'lakdikapul', 'narayanaguda', 'dilsukhnagar', 'secunderabad', 'charminar'];
+    const city = hyderabadBranches.includes(normalizedBranch) ? 'hyderabad' : 'bangalore';
+    
+    // Get branch data
+    const branchData = feeStructures[city]?.[normalizedBranch];
     if (!branchData) return null;
     
     // Check in different categories
-    const categories = ['intermediate', 'degree', 'bs_programs', 'integrated'] as const;
+    const categories = ['intermediate', 'degree', 'bs_programs', 'integrated'];
     
     for (const category of categories) {
       const categoryData = branchData[category];
-      if (categoryData && typeof categoryData === 'object') {
-        const courseData = (categoryData as any)[course.toLowerCase()];
-        if (typeof courseData === 'number') {
-          return `₹${courseData.toLocaleString()} per year`;
+      if (categoryData && typeof categoryData === 'object' && normalizedCourse in categoryData) {
+        const fee = categoryData[normalizedCourse];
+        if (typeof fee === 'number') {
+          return `₹${fee.toLocaleString()} per year`;
         }
       }
     }
