@@ -639,21 +639,34 @@ What would be most helpful for you right now?`;
 
 // Helper function to get fee information
 function getFeeInfo(course: string, branch: string): string | null {
-  const city = ['madhapur', 'kukatpally', 'lakdikapul', 'narayanaguda', 'dilsukhnagar', 'secunderabad', 'charminar'].includes(branch) ? 'hyderabad' : 'bangalore';
+  const hyderabadBranches = ['madhapur', 'kukatpally', 'lakdikapul', 'narayanaguda', 'dilsukhnagar', 'secunderabad', 'charminar'];
+  const city = hyderabadBranches.includes(branch.toLowerCase()) ? 'hyderabad' : 'bangalore';
   
-  const branchFees = FEE_STRUCTURES[city as keyof typeof FEE_STRUCTURES]?.[branch as keyof typeof FEE_STRUCTURES['hyderabad']];
-  
-  if (!branchFees) return null;
-  
-  // Check in different categories
-  for (const category of ['intermediate', 'degree', 'bs_programs', 'integrated']) {
-    const categoryFees = branchFees[category as keyof typeof branchFees];
-    if (categoryFees && categoryFees[course as keyof typeof categoryFees]) {
-      return `₹${categoryFees[course as keyof typeof categoryFees].toLocaleString()} per year`;
+  try {
+    const cityData = FEE_STRUCTURES[city as 'hyderabad' | 'bangalore'];
+    if (!cityData) return null;
+    
+    const branchData = cityData[branch as keyof typeof cityData];
+    if (!branchData) return null;
+    
+    // Check in different categories
+    const categories = ['intermediate', 'degree', 'bs_programs', 'integrated'] as const;
+    
+    for (const category of categories) {
+      const categoryData = branchData[category];
+      if (categoryData && typeof categoryData === 'object') {
+        const courseData = (categoryData as any)[course.toLowerCase()];
+        if (typeof courseData === 'number') {
+          return `₹${courseData.toLocaleString()} per year`;
+        }
+      }
     }
+    
+    return null;
+  } catch (error) {
+    console.error('Error in getFeeInfo:', error);
+    return null;
   }
-  
-  return null;
 }
 
 export async function POST(req: NextRequest) {
